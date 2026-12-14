@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UniFind — University Lost &amp; Found Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+    .font-display {
+      font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-view {
+      animation: fadeSlideUp 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col selection:bg-indigo-600 selection:text-white">
+
+  <!-- ==================== TOAST NOTIFICATION CONTAINER ==================== -->
+  <div id="toast-stack" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- ==================== TOP NAVIGATION BAR ==================== -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 shadow-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex flex-wrap items-center justify-between py-3 gap-3">
+        
+        <!-- Brand Logo -->
+        <div onclick="navigateTo('board')" class="flex items-center gap-3 cursor-pointer group">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-md shadow-indigo-600/20 group-hover:scale-105 transition-transform">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-display font-extrabold text-lg tracking-tight text-slate-900">UniFind</span>
+              <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">Campus</span>
+            </div>
+            <p class="text-[11px] text-slate-500 hidden sm:block">University Lost &amp; Found Registry</p>
+          </div>
+        </div>
+
+        <!-- Primary Navigation Links -->
+        <nav class="flex items-center gap-1.5 sm:gap-2 order-3 md:order-2 w-full md:w-auto overflow-x-auto pb-1 md:pb-0">
+          <button id="tab-board" onclick="navigateTo('board')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all whitespace-nowrap bg-indigo-600 text-white shadow-sm">
+            Campus Board
+          </button>
+          <button id="tab-add" onclick="withMemberAuth(() => openItemModal('FOUND'))" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 transition-all whitespace-nowrap flex items-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+            Post Found Item
+          </button>
+          <button id="tab-myhub" onclick="withMemberAuth(() => navigateTo('myhub'))" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-all whitespace-nowrap flex items-center gap-1.5">
+            My Member Hub
+            <span id="badge-my-count" class="bg-slate-200 text-slate-800 text-[11px] px-2 py-0.5 rounded-full font-bold">0</span>
+          </button>
+          <button id="tab-security" onclick="withMemberAuth(() => navigateTo('security'))" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-200 transition-all whitespace-nowrap flex items-center gap-1.5">
+            <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"/></svg>
+            Verification Desk
+            <span id="badge-pending-claims" class="bg-amber-500 text-white text-[11px] px-2 py-0.5 rounded-full font-bold">1</span>
+          </button>
+        </nav>
+
+        <!-- Account / Login Status Area -->
+        <div id="navbar-account-area" class="flex items-center gap-2 order-2 md:order-3">
+          <!-- Rendered dynamically -->
+        </div>
+
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== VIEW 0: CAMPUS LOGIN & REGISTRATION GATE ==================== -->
+  <section id="screen-login" class="flex-1 flex items-center justify-center px-4 py-10 animate-view">
+    <div class="max-w-5xl w-full bg-white rounded-3xl shadow-xl border border-slate-200/90 overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+      
+      <!-- Left Info & Instant Demo Access -->
+      <div class="lg:col-span-5 bg-gradient-to-br from-indigo-950 via-slate-900 to-violet-950 text-white p-8 flex flex-col justify-between gap-8">
+        <div class="space-y-4">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-indigo-200 text-xs font-semibold">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            Official University Access
+          </div>
+          <h1 class="font-display text-2xl sm:text-3xl font-extrabold leading-tight">
+            Sign in to UniFind Campus Portal
+          </h1>
+          <p class="text-sm text-slate-300 leading-relaxed">
+            Students, faculty, and campus staff can log found belongings, post missing item alerts, and verify ownership securely.
+          </p>
+        </div>
+
+        <!-- Instant 1-Click Demo Logins -->
+        <div class="space-y-3 bg-white/5 border border-white/10 rounded-2xl p-4">
+          <p class="text-[11px] font-bold uppercase tracking-wider text-indigo-300">Quick Demo Sign-In</p>
+          <button type="button" onclick="quickDemoSignIn('MEMBER')" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs sm:text-sm font-semibold transition-all flex items-center justify-between shadow-sm">
+            <span>Sign in as Campus Member</span>
+            <span class="text-[11px] bg-black/20 px-2 py-0.5 rounded-md">Tasneem</span>
+          </button>
+          <button type="button" onclick="quickDemoSignIn('STAFF')" class="w-full py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-semibold transition-all flex items-center justify-between shadow-sm">
+            <span>Sign in as Security Officer</span>
+            <span class="text-[11px] bg-black/15 px-2 py-0.5 rounded-md">Numan Bhatti</span>
+          </button>
+        </div>
+
+        <div class="pt-2 border-t border-white/10 flex items-center justify-between text-xs text-slate-300">
+          <span>Just looking around?</span>
+          <button type="button" onclick="navigateTo('board')" class="font-semibold text-white hover:text-indigo-300 underline">
+            Browse Public Board &rarr;
+          </button>
+        </div>
+      </div>
+
+      <!-- Right Auth Tabs & Forms -->
+      <div class="lg:col-span-7 p-7 sm:p-10 flex flex-col justify-center space-y-6">
+        <!-- Mode Switcher -->
+        <div class="grid grid-cols-2 bg-slate-100 p-1.5 rounded-2xl">
+          <button type="button" id="btn-mode-signin" onclick="toggleAuthForm('SIGNIN')" class="py-2.5 text-xs sm:text-sm font-bold rounded-xl bg-white text-slate-900 shadow-xs transition-all">
+            Member Sign In
+          </button>
+          <button type="button" id="btn-mode-signup" onclick="toggleAuthForm('SIGNUP')" class="py-2.5 text-xs sm:text-sm font-bold rounded-xl text-slate-500 hover:text-slate-900 transition-all">
+            Register Campus ID
+          </button>
+        </div>
+
+        <!-- Sign In Form -->
+        <form id="auth-signin-form" onsubmit="submitSignIn(event)" class="space-y-4">
+          <div>
+            <h2 class="font-display text-xl font-bold text-slate-900">Campus Member Login</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Use your university email address and password to continue.</p>
+          </div>
+          <div>
+            <label for="signin-email" class="block text-xs font-semibold text-slate-700 mb-1.5">University Email *</label>
+            <input id="signin-email" type="email" required value="tasneem@university.edu" placeholder="you@university.edu" class="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="signin-pass" class="block text-xs font-semibold text-slate-700 mb-1.5">Password *</label>
+            <input id="signin-pass" type="password" required value="unifind2026" placeholder="Enter your password" class="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <button type="submit" class="w-full py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold shadow-md shadow-indigo-600/20 transition-all">
+            Enter Campus Portal
+          </button>
+        </form>
+
+        <!-- Register Form -->
+        <form id="auth-signup-form" onsubmit="submitSignUp(event)" class="hidden space-y-4">
+          <div>
+            <h2 class="font-display text-xl font-bold text-slate-900">New Campus Member Registration</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Create a verified campus account to report found or lost items.</p>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label for="signup-name" class="block text-xs font-semibold text-slate-700 mb-1">Full Name *</label>
+              <input id="signup-name" type="text" required placeholder="e.g., Usman Tariq" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label for="signup-roll" class="block text-xs font-semibold text-slate-700 mb-1">Student / Faculty ID *</label>
+              <input id="signup-roll" type="text" required placeholder="e.g., CS-2026-109" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label for="signup-email" class="block text-xs font-semibold text-slate-700 mb-1">University Email *</label>
+              <input id="signup-email" type="email" required placeholder="usman@university.edu" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+            <div>
+              <label for="signup-role" class="block text-xs font-semibold text-slate-700 mb-1">Campus Role *</label>
+              <select id="signup-role" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <option value="Student">Student</option>
+                <option value="Faculty / Staff">Faculty / Staff</option>
+                <option value="Campus Security">Campus Security</option>
+              </select>
+            </div>
+          </div>
+          <div>
+            <label for="signup-pass" class="block text-xs font-semibold text-slate-700 mb-1">Create Password *</label>
+            <input id="signup-pass" type="password" required placeholder="Minimum 6 characters" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <button type="submit" class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-md shadow-emerald-600/20 transition-all">
+            Create Account &amp; Continue
+          </button>
+        </form>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ==================== MAIN PORTAL WORKSPACE ==================== -->
+  <main id="portal-main" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- ==================== VIEW 1: CAMPUS BOARD ==================== -->
+    <section id="screen-board" class="space-y-6 animate-view">
+      
+      <!-- Member Action Banner -->
+      <div class="bg-gradient-to-r from-indigo-900 via-indigo-800 to-violet-900 rounded-3xl p-6 text-white shadow-md flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+        <div class="space-y-1.5">
+          <div class="inline-flex items-center gap-2 text-xs font-semibold text-indigo-200 bg-white/10 px-3 py-1 rounded-full">
+            <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            Live Campus Inventory
+          </div>
+          <h2 id="board-welcome-title" class="font-display text-xl sm:text-2xl font-extrabold tracking-tight">
+            Found an unattended item on campus?
+          </h2>
+          <p class="text-xs sm:text-sm text-indigo-100/90 max-w-2xl">
+            Log found belongings with a hidden verification detail so the rightful owner can prove ownership and recover it safely.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-3">
+          <button onclick="withMemberAuth(() => openItemModal('FOUND'))" class="flex-1 sm:flex-none justify-center px-5 py-3 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs sm:text-sm font-extrabold shadow-sm transition-all flex items-center gap-2">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+            Add Found Item
+          </button>
+          <button onclick="withMemberAuth(() => openItemModal('LOST'))" class="flex-1 sm:flex-none justify-center px-5 py-3 rounded-2xl bg-white/15 hover:bg-white/25 text-white border border-white/20 text-xs sm:text-sm font-bold transition-all flex items-center gap-2">
+            <svg class="w-4 h-4 text-rose-300" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z"/></svg>
+            Report Lost Item
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI Summary Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs">
+          <p class="text-xs font-semibold text-slate-500">Found &amp; Ready for Pickup</p>
+          <p id="kpi-found" class="font-display text-2xl font-extrabold text-emerald-600 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs">
+          <p class="text-xs font-semibold text-slate-500">Active Lost Alerts</p>
+          <p id="kpi-lost" class="font-display text-2xl font-extrabold text-rose-600 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs">
+          <p class="text-xs font-semibold text-slate-500">Claims Under Review</p>
+          <p id="kpi-pending" class="font-display text-2xl font-extrabold text-amber-600 mt-1">0</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs">
+          <p class="text-xs font-semibold text-slate-500">Reunited with Owners</p>
+          <p id="kpi-returned" class="font-display text-2xl font-extrabold text-indigo-600 mt-1">0</p>
+        </div>
+      </div>
+
+      <!-- Search & Filter Controls -->
+      <div class="bg-white rounded-2xl p-4 border border-slate-200/80 shadow-xs space-y-3">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+          <!-- Type Segmented Buttons -->
+          <div class="md:col-span-4 grid grid-cols-3 bg-slate-100 p-1 rounded-xl">
+            <button id="ftype-ALL" onclick="changeTypeFilter('ALL')" class="py-2 text-xs font-bold rounded-lg bg-white text-slate-900 shadow-xs transition-all">All Items</button>
+            <button id="ftype-FOUND" onclick="changeTypeFilter('FOUND')" class="py-2 text-xs font-bold rounded-lg text-slate-600 hover:text-slate-900 transition-all">Found</button>
+            <button id="ftype-LOST" onclick="changeTypeFilter('LOST')" class="py-2 text-xs font-bold rounded-lg text-slate-600 hover:text-slate-900 transition-all">Lost</button>
+          </div>
+
+          <!-- Category Filter -->
+          <div class="md:col-span-3">
+            <select id="select-category" onchange="renderBoardGrid()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="ALL">All Categories</option>
+              <option value="Electronics">Electronics</option>
+              <option value="IDs &amp; Cards">IDs &amp; Cards</option>
+              <option value="Books &amp; Notes">Books &amp; Notes</option>
+              <option value="Keys &amp; Wallets">Keys &amp; Wallets</option>
+              <option value="Bags &amp; Apparel">Bags &amp; Apparel</option>
+              <option value="Personal Gear">Personal Gear</option>
+            </select>
+          </div>
+
+          <!-- Building / Campus Zone Filter -->
+          <div class="md:col-span-2">
+            <select id="select-zone" onchange="renderBoardGrid()" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-medium text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="ALL">All Zones</option>
+              <option value="Central Library">Central Library</option>
+              <option value="CS &amp; Engineering">CS &amp; Engineering</option>
+              <option value="Student Union">Student Union</option>
+              <option value="Main Cafeteria">Main Cafeteria</option>
+              <option value="Science Complex">Science Complex</option>
+              <option value="Sports Arena">Sports Arena</option>
+            </select>
+          </div>
+
+          <!-- Keyword Search -->
+          <div class="md:col-span-3 relative">
+            <input id="input-keyword" type="text" oninput="renderBoardGrid()" placeholder="Search item, color, brand..." class="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3 py-2.5 text-xs sm:text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-3" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/></svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Items Card Grid -->
+      <div id="board-items-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        <!-- Cards injected here -->
+      </div>
+
+      <!-- Empty Search State -->
+      <div id="board-empty-state" class="hidden bg-white rounded-3xl p-10 text-center border border-slate-200 space-y-3">
+        <p class="font-display font-bold text-lg text-slate-800">No matching campus items found</p>
+        <p class="text-sm text-slate-500 max-w-md mx-auto">Try clearing your filters or log a new Found / Lost report for the campus community.</p>
+        <button onclick="clearAllFilters()" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 transition-colors">
+          Reset Filters
+        </button>
+      </div>
+
+    </section>
+
+    <!-- ==================== VIEW 2: MY MEMBER HUB ==================== -->
+    <section id="screen-myhub" class="hidden space-y-6 animate-view">
+      <div class="bg-white rounded-3xl p-6 border border-slate-200/80 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="font-display text-xl font-extrabold text-slate-900">My Campus Member Activity</h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Track found/lost items you have added and monitor ownership claims you submitted.</p>
+        </div>
+        <button onclick="openItemModal('FOUND')" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-xs transition-all self-start sm:self-auto">
+          + Add Found Item
+        </button>
+      </div>
+
+      <!-- Items Posted by Current Member -->
+      <div class="space-y-3">
+        <h3 class="font-display font-bold text-base text-slate-800">Items Posted by Me</h3>
+        <div id="myhub-posted-list" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+      </div>
+
+      <!-- Claims Submitted by Current Member -->
+      <div class="space-y-3 pt-2">
+        <h3 class="font-display font-bold text-base text-slate-800">My Ownership Claims</h3>
+        <div id="myhub-claims-list" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: VERIFICATION DESK (SECURITY QUEUE) ==================== -->
+    <section id="screen-security" class="hidden space-y-6 animate-view">
+      <div class="bg-amber-50 border border-amber-200 rounded-3xl p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="space-y-1">
+          <div class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-800">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z"/></svg>
+            Campus Security Verification Desk
+          </div>
+          <h2 class="font-display text-xl font-extrabold text-slate-900">Compare Confidential Clues &amp; Approve Handover</h2>
+          <p class="text-xs sm:text-sm text-slate-600">Match the finder's private verification clue against the claimant's ownership proof before releasing items.</p>
+        </div>
+      </div>
+
+      <div id="security-queue-container" class="space-y-4"></div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODAL 1: ADD FOUND / LOST ITEM ==================== -->
+  <div id="modal-add-item" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-xl w-full shadow-2xl border border-slate-200 overflow-hidden my-auto animate-view">
+      <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+        <div>
+          <span id="modal-item-badge" class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-500 text-slate-950">Found Item Report</span>
+          <h3 id="modal-item-heading" class="font-display font-bold text-lg mt-1">Log a Found Belonging</h3>
+        </div>
+        <button onclick="closeOverlay('modal-add-item')" class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="form-add-item" onsubmit="submitNewItem(event)" class="p-6 space-y-4">
+        <!-- Toggle Found vs Lost inside modal -->
+        <div class="grid grid-cols-2 bg-slate-100 p-1 rounded-xl">
+          <button type="button" id="toggle-found-btn" onclick="switchReportKind('FOUND')" class="py-2 text-xs font-bold rounded-lg bg-emerald-600 text-white shadow-xs transition-all">
+            I Found an Item
+          </button>
+          <button type="button" id="toggle-lost-btn" onclick="switchReportKind('LOST')" class="py-2 text-xs font-bold rounded-lg text-slate-600 hover:text-slate-900 transition-all">
+            I Lost an Item
+          </button>
+        </div>
+        <input type="hidden" id="field-item-kind" value="FOUND" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="field-title" class="block text-xs font-semibold text-slate-700 mb-1">Item Title *</label>
+            <input id="field-title" type="text" required placeholder="e.g., Dell USB-C Charger 65W" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="field-category" class="block text-xs font-semibold text-slate-700 mb-1">Category *</label>
+            <select id="field-category" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="Electronics">Electronics</option>
+              <option value="IDs &amp; Cards">IDs &amp; Cards</option>
+              <option value="Books &amp; Notes">Books &amp; Notes</option>
+              <option value="Keys &amp; Wallets">Keys &amp; Wallets</option>
+              <option value="Bags &amp; Apparel">Bags &amp; Apparel</option>
+              <option value="Personal Gear">Personal Gear</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div>
+            <label for="field-zone" class="block text-xs font-semibold text-slate-700 mb-1">Campus Location *</label>
+            <select id="field-zone" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="Central Library">Central Library</option>
+              <option value="CS &amp; Engineering">CS &amp; Engineering</option>
+              <option value="Student Union">Student Union</option>
+              <option value="Main Cafeteria">Main Cafeteria</option>
+              <option value="Science Complex">Science Complex</option>
+              <option value="Sports Arena">Sports Arena</option>
+            </select>
+          </div>
+          <div>
+            <label for="field-date" class="block text-xs font-semibold text-slate-700 mb-1">Date *</label>
+            <input id="field-date" type="date" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <div>
+          <label for="field-desc" class="block text-xs font-semibold text-slate-700 mb-1">Public Description *</label>
+          <textarea id="field-desc" rows="2" required placeholder="Color, brand, and exact spot where it was found or lost..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+        </div>
+
+        <div class="bg-amber-50/80 border border-amber-200 rounded-2xl p-3.5 space-y-1.5">
+          <label for="field-clue" class="block text-xs font-bold text-amber-900">Confidential Verification Clue (Hidden from Public) *</label>
+          <input id="field-clue" type="text" required placeholder="e.g., Lockscreen wallpaper, sticker on back, or cardholder contents" class="w-full rounded-xl border border-amber-300 bg-white px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+          <p class="text-[11px] text-amber-800">Only Campus Security sees this clue to verify the true owner.</p>
+        </div>
+
+        <!-- Optional Photo Attachment -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">Attach Item Photo (Optional)</label>
+          <div class="flex items-center gap-3">
+            <input id="field-photo" type="file" accept="image/*" onchange="handlePhotoUpload(event)" class="text-xs text-slate-500 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-indigo-50 file:text-indigo-700 hover:file:bg-indigo-100 cursor-pointer" />
+            <img id="photo-preview-thumb" src="" alt="Preview" class="hidden w-12 h-12 rounded-xl object-cover border border-slate-200" />
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeOverlay('modal-add-item')" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-colors">
+            Cancel
+          </button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm transition-all">
+            Publish to Campus Board
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL 2: SUBMIT CLAIM / SIGHTING ==================== -->
+  <div id="modal-claim-item" class="hidden fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden my-auto animate-view">
+      <div class="px-6 py-4 bg-indigo-950 text-white flex items-center justify-between">
+        <div>
+          <span id="claim-badge-text" class="text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-indigo-500/30 text-indigo-200 border border-indigo-400/30">Ownership Verification</span>
+          <h3 id="claim-target-title" class="font-display font-bold text-lg mt-1">Item Title</h3>
+        </div>
+        <button onclick="closeOverlay('modal-claim-item')" class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form onsubmit="submitClaimForm(event)" class="p-6 space-y-4">
+        <input type="hidden" id="claim-target-id" />
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-3.5 text-xs text-slate-600 space-y-1">
+          <p id="claim-target-meta" class="font-semibold text-slate-800"></p>
+          <p id="claim-target-desc"></p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="claim-user-name" class="block text-xs font-semibold text-slate-700 mb-1">Your Full Name *</label>
+            <input id="claim-user-name" type="text" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+          <div>
+            <label for="claim-user-email" class="block text-xs font-semibold text-slate-700 mb-1">University Email *</label>
+            <input id="claim-user-email" type="email" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+          </div>
+        </div>
+
+        <div>
+          <label id="claim-prompt-label" for="claim-proof-input" class="block text-xs font-semibold text-slate-700 mb-1">Proof of Ownership (Describe hidden details) *</label>
+          <textarea id="claim-proof-input" rows="3" required placeholder="Mention unique marks, wallpaper, serial digits, or items inside..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100">
+          <button type="button" onclick="closeOverlay('modal-claim-item')" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 transition-colors">
+            Cancel
+          </button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm transition-all">
+            Submit for Verification
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT APPLICATION LOGIC ==================== -->
+  <script>
+    // In-memory application state (no localStorage usage)
+    let activeMember = null;
+    let currentScreen = 'login';
+    let filterType = 'ALL';
+    let pendingActionAfterLogin = null;
+    let stagedPhotoUrl = null;
+
+    const campusItems = [
+      {
+        id: 'UF-201',
+        kind: 'FOUND',
+        status: 'OPEN', // OPEN | CLAIM_REVIEW | RETURNED
+        title: 'Apple iPad Air (Blue) with Stylus',
+        category: 'Electronics',
+        zone: 'Central Library',
+        date: '2026-11-14',
+        description: 'Found on the 2nd floor silent reading desk near Window 4. Turned in to the library circulation counter.',
+        secretClue: 'Lockscreen wallpaper is a golden retriever puppy and back has a small Python sticker.',
+        imageUrl: null,
+        posterName: 'Library Front Desk',
+        posterEmail: 'library@university.edu'
+      },
+      {
+        id: 'UF-202',
+        kind: 'LOST',
+        status: 'OPEN',
+        title: 'Black Leather Bifold Wallet & University SmartCard',
+        category: 'Keys & Wallets',
+        zone: 'Main Cafeteria',
+        date: '2026-11-14',
+        description: 'Lost around lunchtime near the coffee counter. Contains student ID card and bank debit card.',
+        secretClue: 'Student ID belongs to Hamza Tariq (ID ending *9104) with a folded Metro bus ticket inside.',
+        imageUrl: null,
+        posterName: 'Hamza Tariq',
+        posterEmail: 'hamza.tariq@university.edu'
+      },
+      {
+        id: 'UF-203',
+        kind: 'FOUND',
+        status: 'CLAIM_REVIEW',
+        title: 'Logitech MX Master 3S Wireless Mouse',
+        category: 'Electronics',
+        zone: 'CS & Engineering',
+        date: '2026-11-13',
+        description: 'Graphite wireless mouse left plugged into Workstation #14 in the Software Engineering Lab.',
+        secretClue: 'Has a tiny silver scratch next to the thumb wheel and USB receiver stored inside bottom flap.',
+        imageUrl: null,
+        posterName: 'Lab Assistant Zain',
+        posterEmail: 'cs.lab@university.edu'
+      },
+      {
+        id: 'UF-204',
+        kind: 'FOUND',
+        status: 'OPEN',
+        title: 'Bunch of 4 Keys on Red University Lanyard',
+        category: 'Keys & Wallets',
+        zone: 'Student Union',
+        date: '2026-11-13',
+        description: 'Found on a bench outside the Student Union auditorium after the afternoon seminar.',
+        secretClue: 'Attached mini silver flashlight keychain and a brass tag stamped "HOSTEL-B2".',
+        imageUrl: null,
+        posterName: 'Campus Security #2',
+        posterEmail: 'security@university.edu'
+      },
+      {
+        id: 'UF-205',
+        kind: 'LOST',
+        status: 'OPEN',
+        title: 'Ring-Bound Data Structures & Algorithms Lab Manual',
+        category: 'Books & Notes',
+        zone: 'CS & Engineering',
+        date: '2026-11-12',
+        description: 'Blue spiral notebook and printed lab manual left in Lecture Room 302.',
+        secretClue: 'Name "Ayesha Siddiqui" written on the inside back cover in green ink.',
+        imageUrl: null,
+        posterName: 'Ayesha Siddiqui',
+        posterEmail: 'ayesha.s@university.edu'
+      },
+      {
+        id: 'UF-206',
+        kind: 'FOUND',
+        status: 'RETURNED',
+        title: 'North Face Borealis Backpack (Navy)',
+        category: 'Bags & Apparel',
+        zone: 'Sports Arena',
+        date: '2026-11-10',
+        description: 'Found near the indoor badminton court bleachers.',
+        secretClue: 'Side mesh pocket held a stainless steel shaker bottle.',
+        imageUrl: null,
+        posterName: 'Sports Coordinator',
+        posterEmail: 'sports@university.edu'
+      }
+    ];
+
+    const verificationClaims = [
+      {
+        id: 'CLM-801',
+        itemId: 'UF-203',
+        claimantName: 'Daniyal Raza',
+        claimantEmail: 'daniyal.raza@university.edu',
+        proofText: 'That is my MX Master 3S! There is a small scuff near the side scroll wheel and the Logi Bolt USB dongle is tucked inside the bottom compartment.',
+        status: 'PENDING', // PENDING | APPROVED | REJECTED
+        timestamp: 'Nov 14, 2026 • 11:40 AM'
+      }
+    ];
+
+    // -------------------- BOOTSTRAP --------------------
+    window.addEventListener('DOMContentLoaded', () => {
+      const today = new Date().toISOString().split('T')[0];
+      const dateField = document.getElementById('field-date');
+      if (dateField) dateField.value = today;
+
+      syncUI();
+      navigateTo('login');
+    });
+
+    function syncUI() {
+      renderAccountBar();
+      updateKPIs();
+      renderBoardGrid();
+      renderMemberHub();
+      renderVerificationDesk();
+    }
+
+    // -------------------- NAVIGATION & AUTH GUARD --------------------
+    function navigateTo(screen) {
+      currentScreen = screen;
+      const loginView = document.getElementById('screen-login');
+      const portalMain = document.getElementById('portal-main');
+
+      if (screen === 'login') {
+        loginView.classList.remove('hidden');
+        portalMain.classList.add('hidden');
+        return;
+      }
+
+      loginView.classList.add('hidden');
+      portalMain.classList.remove('hidden');
+
+      ['board', 'myhub', 'security'].forEach(tab => {
+        const el = document.getElementById(`screen-${tab}`);
+        const btn = document.getElementById(`tab-${tab}`);
+        if (tab === screen) {
+          el.classList.remove('hidden');
+          if (tab === 'board') {
+            btn.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all whitespace-nowrap bg-indigo-600 text-white shadow-sm';
+          }
+        } else {
+          el.classList.add('hidden');
+          if (tab === 'board') {
+            btn.className = 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-all whitespace-nowrap text-slate-600 hover:text-slate-900 hover:bg-slate-100';
+          }
+        }
+      });
+    }
+
+    function withMemberAuth(callback) {
+      if (activeMember) {
+        callback();
+      } else {
+        pendingActionAfterLogin = callback;
+        navigateTo('login');
+        pushToast('Please sign in with your campus account to continue.', 'info');
+      }
+    }
+
+    // -------------------- LOGIN & REGISTRATION HANDLERS --------------------
+    function toggleAuthForm(mode) {
+      const signInForm = document.getElementById('auth-signin-form');
+      const signUpForm = document.getElementById('auth-signup-form');
+      const btnIn = document.getElementById('btn-mode-signin');
+      const btnUp = document.getElementById('btn-mode-signup');
+
+      if (mode === 'SIGNIN') {
+        signInForm.classList.remove('hidden');
+        signUpForm.classList.add('hidden');
+        btnIn.className = 'py-2.5 text-xs sm:text-sm font-bold rounded-xl bg-white text-slate-900 shadow-xs transition-all';
+        btnUp.className = 'py-2.5 text-xs sm:text-sm font-bold rounded-xl text-slate-500 hover:text-slate-900 transition-all';
+      } else {
+        signInForm.classList.add('hidden');
+        signUpForm.classList.remove('hidden');
+        btnUp.className = 'py-2.5 text-xs sm:text-sm font-bold rounded-xl bg-white text-slate-900 shadow-xs transition-all';
+        btnIn.className = 'py-2.5 text-xs sm:text-sm font-bold rounded-xl text-slate-500 hover:text-slate-900 transition-all';
+      }
+    }
+
+    function finalizeLogin(member) {
+      activeMember = member;
+      syncUI();
+      navigateTo('board');
+      pushToast(`Signed in as ${member.name} (${member.role})`, 'success');
+
+      if (typeof pendingActionAfterLogin === 'function') {
+        const nextAction = pendingActionAfterLogin;
+        pendingActionAfterLogin = null;
+        nextAction();
+      }
+    }
+
+    function quickDemoSignIn(preset) {
+      if (preset === 'STAFF') {
+        finalizeLogin({
+          name: 'Numan Bhatti',
+          email: 'numan.bhatti@university.edu',
+          campusId: 'SEC-09',
+          role: 'Campus Security'
+        });
+      } else {
+        finalizeLogin({
+          name: 'Tasneem',
+          email: 'tasneem@university.edu',
+          campusId: 'CS-2026-318',
+          role: 'Student'
+        });
+      }
+    }
+
+    function submitSignIn(event) {
+      event.preventDefault();
+      const email = document.getElementById('signin-email').value.trim();
+      const formattedName = email.split('@')[0].replace(/[._]/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+      const isSecurity = email.toLowerCase().includes('security') || email.toLowerCase().includes('admin');
+
+      finalizeLogin({
+        name: formattedName || 'Campus Member',
+        email,
+        campusId: isSecurity ? 'SEC-14' : 'STU-2026-502',
+        role: isSecurity ? 'Campus Security' : 'Student'
+      });
+    }
+
+    function submitSignUp(event) {
+      event.preventDefault();
+      const name = document.getElementById('signup-name').value.trim();
+      const campusId = document.getElementById('signup-roll').value.trim();
+      const email = document.getElementById('signup-email').value.trim();
+      const role = document.getElementById('signup-role').value;
+
+      finalizeLogin({ name, email, campusId, role });
+    }
+
+    function signOutMember() {
+      activeMember = null;
+      syncUI();
+      navigateTo('login');
+      pushToast('You have signed out of UniFind.', 'info');
+    }
+
+    function renderAccountBar() {
+      const area = document.getElementById('navbar-account-area');
+      const welcomeTitle = document.getElementById('board-welcome-title');
+
+      if (activeMember) {
+        const isOfficer = activeMember.role === 'Campus Security';
+        area.innerHTML = `
+          <div class="flex items-center gap-2.5 bg-slate-100 border border-slate-200 rounded-2xl px-3 py-1.5">
+            <div class="w-7 h-7 rounded-xl ${isOfficer ? 'bg-amber-500 text-slate-950' : 'bg-indigo-600 text-white'} font-bold text-xs flex items-center justify-center">
+              ${safeText(activeMember.name.charAt(0).toUpperCase())}
+            </div>
+            <div class="hidden sm:block leading-tight">
+              <p class="text-xs font-bold text-slate-900">${safeText(activeMember.name)}</p>
+              <p class="text-[10px] font-medium text-slate-500">${safeText(activeMember.role)} &bull; ${safeText(activeMember.campusId)}</p>
+            </div>
+            <button onclick="signOutMember()" class="ml-1 px-2.5 py-1 rounded-lg bg-white hover:bg-rose-50 text-slate-700 hover:text-rose-600 border border-slate-200 text-[11px] font-bold transition-colors">
+              Sign Out
+            </button>
+          </div>
+        `;
+        if (welcomeTitle) {
+          welcomeTitle.textContent = `Welcome, ${activeMember.name} — Found or lost something?`;
+        }
+      } else {
+        area.innerHTML = `
+          <button onclick="navigateTo('login')" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-xs transition-all">
+            Member Sign In
+          </button>
+        `;
+        if (welcomeTitle) {
+          welcomeTitle.textContent = 'Found an unattended item on campus?';
+        }
+      }
+    }
+
+    // -------------------- KPIS & FILTERING --------------------
+    function updateKPIs() {
+      const foundOpen = campusItems.filter(i => i.kind === 'FOUND' && i.status === 'OPEN').length;
+      const lostOpen = campusItems.filter(i => i.kind === 'LOST' && i.status === 'OPEN').length;
+      const pendingCount = verificationClaims.filter(c => c.status === 'PENDING').length;
+      const returnedCount = campusItems.filter(i => i.status === 'RETURNED').length;
+
+      document.getElementById('kpi-found').textContent = foundOpen;
+      document.getElementById('kpi-lost').textContent = lostOpen;
+      document.getElementById('kpi-pending').textContent = pendingCount;
+      document.getElementById('kpi-returned').textContent = returnedCount;
+      document.getElementById('badge-pending-claims').textContent = pendingCount;
+
+      const myCount = activeMember
+        ? campusItems.filter(i => i.posterEmail.toLowerCase() === activeMember.email.toLowerCase()).length
+        : 0;
+      document.getElementById('badge-my-count').textContent = myCount;
+    }
+
+    function changeTypeFilter(type) {
+      filterType = type;
+      ['ALL', 'FOUND', 'LOST'].forEach(t => {
+        const btn = document.getElementById(`ftype-${t}`);
+        if (t === type) {
+          btn.className = 'py-2 text-xs font-bold rounded-lg bg-white text-slate-900 shadow-xs transition-all';
+        } else {
+          btn.className = 'py-2 text-xs font-bold rounded-lg text-slate-600 hover:text-slate-900 transition-all';
+        }
+      });
+      renderBoardGrid();
+    }
+
+    function clearAllFilters() {
+      changeTypeFilter('ALL');
+      document.getElementById('select-category').value = 'ALL';
+      document.getElementById('select-zone').value = 'ALL';
+      document.getElementById('input-keyword').value = '';
+      renderBoardGrid();
+    }
+
+    // -------------------- RENDER CAMPUS BOARD CARDS --------------------
+    function renderBoardGrid() {
+      const grid = document.getElementById('board-items-grid');
+      const emptyBox = document.getElementById('board-empty-state');
+      const catVal = document.getElementById('select-category').value;
+      const zoneVal = document.getElementById('select-zone').value;
+      const kwVal = document.getElementById('input-keyword').value.trim().toLowerCase();
+
+      const filtered = campusItems.filter(item => {
+        if (filterType !== 'ALL' && item.kind !== filterType) return false;
+        if (catVal !== 'ALL' && item.category !== catVal) return false;
+        if (zoneVal !== 'ALL' && item.zone !== zoneVal) return false;
+        if (kwVal) {
+          const haystack = `${item.title} ${item.description} ${item.zone} ${item.category} ${item.posterName}`.toLowerCase();
+          if (!haystack.includes(kwVal)) return false;
+        }
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = '';
+        emptyBox.classList.remove('hidden');
+        return;
+      }
+
+      emptyBox.classList.add('hidden');
+      grid.innerHTML = filtered.map(item => {
+        const isFound = item.kind === 'FOUND';
+        const kindPill = isFound
+          ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800">FOUND</span>`
+          : `<span class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-rose-100 text-rose-800">LOST</span>`;
+
+        let statusBadge = '';
+        if (item.status === 'RETURNED') {
+          statusBadge = `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-200 text-slate-700">Returned</span>`;
+        } else if (item.status === 'CLAIM_REVIEW') {
+          statusBadge = `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">Claim Under Review</span>`;
+        }
+
+        const photoSection = item.imageUrl
+          ? `<img src="${item.imageUrl}" alt="${safeText(item.title)}" class="w-full h-40 object-cover rounded-2xl border border-slate-200" />`
+          : `<div class="w-full h-28 rounded-2xl bg-gradient-to-br from-slate-100 to-indigo-50/70 border border-slate-200/70 flex flex-col items-center justify-center text-slate-400 gap-1">
+               <svg class="w-7 h-7 text-indigo-500/70" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z"/></svg>
+               <span class="text-[11px] font-semibold text-slate-500">${safeText(item.category)}</span>
+             </div>`;
+
+        let actionHtml = '';
+        if (item.status === 'RETURNED') {
+          actionHtml = `<button disabled class="w-full py-2.5 px-4 rounded-xl bg-slate-100 text-slate-400 text-xs font-bold cursor-not-allowed">Case Closed &bull; Reunited</button>`;
+        } else if (item.status === 'CLAIM_REVIEW') {
+          actionHtml = `<button onclick="withMemberAuth(() => navigateTo('security'))" class="w-full py-2.5 px-4 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-200 text-xs font-bold transition-colors">Inspect in Verification Desk</button>`;
+        } else if (isFound) {
+          actionHtml = `<button onclick="withMemberAuth(() => openClaimDialog('${item.id}'))" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-xs transition-all">
+            Claim This Belonging
+          </button>`;
+        } else {
+          actionHtml = `<button onclick="withMemberAuth(() => openClaimDialog('${item.id}'))" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold shadow-xs transition-all">
+            Report Sighting / Found
+          </button>`;
+        }
+
+        return `
+          <article class="bg-white rounded-3xl p-5 border border-slate-200/90 shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between gap-4">
+            <div class="space-y-3.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5">
+                  ${kindPill}
+                  ${statusBadge}
+                </div>
+                <span class="text-[11px] font-mono font-semibold text-slate-400">${safeText(item.id)}</span>
+              </div>
+
+              ${photoSection}
+
+              <div>
+                <h3 class="font-display font-bold text-base text-slate-900 leading-snug">${safeText(item.title)}</h3>
+                <p class="text-xs text-slate-500 mt-1 flex items-center gap-1.5">
+                  <span class="font-semibold text-indigo-700">${safeText(item.zone)}</span>
+                  <span>&bull;</span>
+                  <span>${safeText(item.date)}</span>
+                </p>
+              </div>
+
+              <p class="text-xs text-slate-600 leading-relaxed">${safeText(item.description)}</p>
+            </div>
+
+            <div class="space-y-3 pt-2 border-t border-slate-100">
+              <div class="flex items-center justify-between text-[11px] text-slate-500">
+                <span>Logged by <strong class="text-slate-700">${safeText(item.posterName)}</strong></span>
+                <span class="text-amber-700 font-semibold flex items-center gap-1">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/></svg>
+                  Clue Protected
+                </span>
+              </div>
+              ${actionHtml}
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // -------------------- ADD FOUND / LOST ITEM MODAL --------------------
+    function openItemModal(kind) {
+      stagedPhotoUrl = null;
+      document.getElementById('field-photo').value = '';
+      document.getElementById('photo-preview-thumb').classList.add('hidden');
+      switchReportKind(kind);
+      document.getElementById('modal-add-item').classList.remove('hidden');
+    }
+
+    function switchReportKind(kind) {
+      document.getElementById('field-item-kind').value = kind;
+      const btnFound = document.getElementById('toggle-found-btn');
+      const btnLost = document.getElementById('toggle-lost-btn');
+      const badge = document.getElementById('modal-item-badge');
+      const heading = document.getElementById('modal-item-heading');
+
+      if (kind === 'FOUND') {
+        btnFound.className = 'py-2 text-xs font-bold rounded-lg bg-emerald-600 text-white shadow-xs transition-all';
+        btnLost.className = 'py-2 text-xs font-bold rounded-lg text-slate-600 hover:text-slate-900 transition-all';
+        badge.className = 'text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-400 text-slate-950';
+        badge.textContent = 'Found Belonging Report';
+        heading.textContent = 'Add a Found Item to Campus Board';
+      } else {
+        btnLost.className = 'py-2 text-xs font-bold rounded-lg bg-rose-600 text-white shadow-xs transition-all';
+        btnFound.className = 'py-2 text-xs font-bold rounded-lg text-slate-600 hover:text-slate-900 transition-all';
+        badge.className = 'text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-rose-500 text-white';
+        badge.textContent = 'Lost Item Alert';
+        heading.textContent = 'Post a Missing Item Alert';
+      }
+    }
+
+    function handlePhotoUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        stagedPhotoUrl = e.target.result;
+        const thumb = document.getElementById('photo-preview-thumb');
+        thumb.src = stagedPhotoUrl;
+        thumb.classList.remove('hidden');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function submitNewItem(event) {
+      event.preventDefault();
+      const kind = document.getElementById('field-item-kind').value;
+      const title = document.getElementById('field-title').value.trim();
+      const category = document.getElementById('field-category').value;
+      const zone = document.getElementById('field-zone').value;
+      const date = document.getElementById('field-date').value;
+      const description = document.getElementById('field-desc').value.trim();
+      const secretClue = document.getElementById('field-clue').value.trim();
+
+      const newRecord = {
+        id: `UF-${Math.floor(207 + Math.random() * 790)}`,
+        kind,
+        status: 'OPEN',
+        title,
+        category,
+        zone,
+        date,
+        description,
+        secretClue,
+        imageUrl: stagedPhotoUrl,
+        posterName: activeMember ? `${activeMember.name} (${activeMember.role})` : 'Campus Member',
+        posterEmail: activeMember ? activeMember.email : 'member@university.edu'
+      };
+
+      campusItems.unshift(newRecord);
+      document.getElementById('form-add-item').reset();
+      document.getElementById('field-date').value = new Date().toISOString().split('T')[0];
+      closeOverlay('modal-add-item');
+      syncUI();
+      navigateTo('board');
+      pushToast(`${kind === 'FOUND' ? 'Found item' : 'Lost report'} "${title}" published to Campus Board!`, 'success');
+    }
+
+    // -------------------- CLAIM / SIGHTING DIALOG --------------------
+    function openClaimDialog(itemId) {
+      const item = campusItems.find(i => i.id === itemId);
+      if (!item) return;
+
+      document.getElementById('claim-target-id').value = item.id;
+      document.getElementById('claim-target-title').textContent = item.title;
+      document.getElementById('claim-target-meta').textContent = `${item.zone} • ${item.date} • ${item.category}`;
+      document.getElementById('claim-target-desc').textContent = item.description;
+
+      if (activeMember) {
+        document.getElementById('claim-user-name').value = activeMember.name;
+        document.getElementById('claim-user-email').value = activeMember.email;
+      }
+
+      const badge = document.getElementById('claim-badge-text');
+      const label = document.getElementById('claim-prompt-label');
+      if (item.kind === 'FOUND') {
+        badge.textContent = 'Ownership Verification';
+        label.textContent = 'Prove Ownership (Describe private identifying details) *';
+      } else {
+        badge.textContent = 'Sighting / Recovery Report';
+        label.textContent = 'Where did you find this item & confirm an identifying detail *';
+      }
+
+      document.getElementById('claim-proof-input').value = '';
+      document.getElementById('modal-claim-item').classList.remove('hidden');
+    }
+
+    function submitClaimForm(event) {
+      event.preventDefault();
+      const itemId = document.getElementById('claim-target-id').value;
+      const claimantName = document.getElementById('claim-user-name').value.trim();
+      const claimantEmail = document.getElementById('claim-user-email').value.trim();
+      const proofText = document.getElementById('claim-proof-input').value.trim();
+
+      const item = campusItems.find(i => i.id === itemId);
+      if (!item) return;
+
+      item.status = 'CLAIM_REVIEW';
+
+      verificationClaims.unshift({
+        id: `CLM-${Math.floor(802 + Math.random() * 190)}`,
+        itemId: item.id,
+        claimantName,
+        claimantEmail,
+        proofText,
+        status: 'PENDING',
+        timestamp: new Date().toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
+      });
+
+      closeOverlay('modal-claim-item');
+      syncUI();
+      pushToast('Claim sent to Verification Desk for clue matching.', 'info');
+    }
+
+    // -------------------- MY MEMBER HUB RENDERER --------------------
+    function renderMemberHub() {
+      const postedContainer = document.getElementById('myhub-posted-list');
+      const claimsContainer = document.getElementById('myhub-claims-list');
+      const userEmail = activeMember ? activeMember.email.toLowerCase() : '';
+
+      const myPosts = campusItems.filter(i => i.posterEmail.toLowerCase() === userEmail);
+      if (myPosts.length === 0) {
+        postedContainer.innerHTML = `<div class="col-span-full bg-white rounded-2xl p-6 text-center border border-slate-200 text-xs sm:text-sm text-slate-500">You have not posted any found or lost items yet. Click <strong>+ Add Found Item</strong> to log one.</div>`;
+      } else {
+        postedContainer.innerHTML = myPosts.map(item => `
+          <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs flex items-start justify-between gap-3">
+            <div class="space-y-1">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold ${item.kind === 'FOUND' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">${item.kind}</span>
+                <span class="text-[11px] font-mono text-slate-400">${safeText(item.id)} &bull; ${safeText(item.zone)}</span>
+              </div>
+              <h4 class="font-display font-bold text-sm text-slate-900">${safeText(item.title)}</h4>
+              <p class="text-xs text-slate-500">Private Clue: <span class="text-amber-700 font-semibold">${safeText(item.secretClue)}</span></p>
+            </div>
+            <span class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">${safeText(item.status)}</span>
+          </div>
+        `).join('');
+      }
+
+      const myClaims = verificationClaims.filter(c => c.claimantEmail.toLowerCase() === userEmail);
+      if (myClaims.length === 0) {
+        claimsContainer.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center border border-slate-200 text-xs sm:text-sm text-slate-500">You haven't submitted any ownership claims yet.</div>`;
+      } else {
+        claimsContainer.innerHTML = myClaims.map(claim => {
+          const item = campusItems.find(i => i.id === claim.itemId) || { title: 'Campus Item', zone: 'Campus' };
+          const statusStyle = claim.status === 'APPROVED'
+            ? 'bg-emerald-100 text-emerald-800'
+            : claim.status === 'REJECTED'
+              ? 'bg-rose-100 text-rose-800'
+              : 'bg-amber-100 text-amber-800';
+          return `
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="space-y-1">
+                <span class="text-[11px] font-mono text-slate-400">${safeText(claim.id)} &bull; ${safeText(claim.timestamp)}</span>
+                <h4 class="font-display font-bold text-sm text-slate-900">${safeText(item.title)} (${safeText(item.zone)})</h4>
+                <p class="text-xs text-slate-600">Your Proof: "${safeText(claim.proofText)}"</p>
+              </div>
+              <span class="self-start sm:self-center px-3 py-1 rounded-full text-xs font-extrabold ${statusStyle}">${safeText(claim.status)}</span>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    // -------------------- VERIFICATION DESK RENDERER & ACTIONS --------------------
+    function renderVerificationDesk() {
+      const container = document.getElementById('security-queue-container');
+      const pending = verificationClaims.filter(c => c.status === 'PENDING');
+
+      if (pending.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-3xl p-10 text-center border border-slate-200 space-y-1.5">
+            <p class="font-display font-bold text-base text-slate-800">All Verification Claims Resolved</p>
+            <p class="text-xs sm:text-sm text-slate-500">No pending ownership disputes in the security queue right now.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = pending.map(claim => {
+        const item = campusItems.find(i => i.id === claim.itemId) || {
+          title: 'Reported Item',
+          zone: 'Campus',
+          secretClue: 'N/A'
+        };
+        return `
+          <div class="bg-white rounded-3xl p-6 border border-slate-200 shadow-xs space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+              <div>
+                <span class="text-[11px] font-mono font-bold text-amber-800 bg-amber-100 px-2.5 py-0.5 rounded-full">${safeText(claim.id)} &bull; Pending Review</span>
+                <h3 class="font-display font-extrabold text-base sm:text-lg text-slate-900 mt-1">${safeText(item.title)} <span class="text-xs font-medium text-slate-400">(${safeText(item.zone)})</span></h3>
+              </div>
+              <p class="text-xs text-slate-500">Claimant: <strong class="text-slate-800">${safeText(claim.claimantName)}</strong> (${safeText(claim.claimantEmail)})</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 space-y-1">
+                <p class="text-[11px] font-extrabold uppercase tracking-wider text-amber-900">Finder's Confidential Clue</p>
+                <p class="text-xs sm:text-sm font-medium text-slate-800">${safeText(item.secretClue)}</p>
+              </div>
+              <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-4 space-y-1">
+                <p class="text-[11px] font-extrabold uppercase tracking-wider text-indigo-900">Claimant's Submitted Proof</p>
+                <p class="text-xs sm:text-sm text-slate-800">${safeText(claim.proofText)}</p>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-end gap-3 pt-1">
+              <button onclick="processClaimDecision('${claim.id}', 'REJECTED')" class="px-4 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs sm:text-sm font-bold transition-colors">
+                Reject Claim
+              </button>
+              <button onclick="processClaimDecision('${claim.id}', 'APPROVED')" class="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-xs transition-colors">
+                Approve &amp; Mark Returned
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function processClaimDecision(claimId, decision) {
+      const claim = verificationClaims.find(c => c.id === claimId);
+      if (!claim) return;
+      const item = campusItems.find(i => i.id === claim.itemId);
+
+      claim.status = decision;
+      if (item) {
+        item.status = decision === 'APPROVED' ? 'RETURNED' : 'OPEN';
+      }
+
+      syncUI();
+      if (decision === 'APPROVED') {
+        pushToast(`Claim ${claimId} approved! Item marked Returned.`, 'success');
+      } else {
+        pushToast(`Claim ${claimId} rejected. Item reopened on board.`, 'warning');
+      }
+    }
+
+    // -------------------- UTILITIES --------------------
+    function closeOverlay(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function safeText(val) {
+      if (val === null || val === undefined) return '';
+      return String(val)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function pushToast(text, tone = 'info') {
+      const stack = document.getElementById('toast-stack');
+      const styles = {
+        success: 'bg-emerald-600 text-white',
+        warning: 'bg-amber-500 text-slate-950',
+        info: 'bg-slate-900 text-white'
+      };
+      const el = document.createElement('div');
+      el.className = `${styles[tone] || styles.info} px-4 py-3 rounded-2xl shadow-lg text-xs sm:text-sm font-semibold transition-opacity duration-300`;
+      el.textContent = text;
+      stack.appendChild(el);
+
+      setTimeout(() => {
+        el.style.opacity = '0';
+        setTimeout(() => el.remove(), 300);
+      }, 3200);
+    }
+  </script>
+</body>
+</html>
